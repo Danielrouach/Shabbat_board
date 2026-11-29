@@ -541,7 +541,8 @@ if(!window.SHABBAT_LEGACY_LOADED){
        localStorage.setItem(havdalahBySaturdayKey,JSON.stringify(cutoffs));
      }catch(e){}
    }
-   renderUpcomingElevator(new Date(),saved);
+   if(new Date().getDay()===5)onSchedule(saved);
+   else renderUpcomingElevator(new Date(),saved);
  }
  function onCalendar(data){
    calendarItems=data.items||[];
@@ -681,19 +682,47 @@ if(!window.SHABBAT_LEGACY_LOADED){
    if(day===6&&!cutoff)grid.appendChild(heading('⚠ זמן עצירת המעלית לא אומת — טען את העמוד לפני שבת'));
    show(widget,true);
  }
- var lastPrayerDay='',lastCloudRequestedAt=0,cloudPending=false;
+ function validPrayerClock(t){return /^([01]\d|2[0-3]):[0-5]\d$/.test(t||'');}
+ function fridayCandlesClock(now,data,old){
+   if(now.getDay()!==5)return '';
+   /* Do not apply last week's candle time to the new Friday. */
+   if(!old&&data&&validPrayerClock(data.fridayCandles))return data.fridayCandles;
+   var today=dayKey(now),i,v;
+   for(i=0;i<shabbatItems.length;i++){
+     v=shabbatItems[i];
+     if(v&&v.category==='candles'&&v.date&&String(v.date).slice(0,10)===today)
+       return clock(v.date);
+   }
+   return '';
+ }
+ function fridayAfterCandles(now,data,old){
+   var t=fridayCandlesClock(now,data,old);
+   return !!(validPrayerClock(t)&&now.getHours()*60+now.getMinutes()>=minuteOf(t));
+ }
+ function combinedFridayClock(data,now,old){
+   var combined=data&&data.fridayMinchaArvit||'';
+   if(validPrayerClock(combined))return combined;
+   if(!/^\+\d{1,3}$/.test(combined))return '';
+   var candles=fridayCandlesClock(now,data,old);
+   if(!validPrayerClock(candles))return '';
+   var m=(minuteOf(candles)+parseInt(combined.slice(1),10))%1440;
+   return pad(Math.floor(m/60))+':'+pad(m%60);
+ }
+ var lastPrayerDay='',lastFridayAfterCandles=false,lastCloudRequestedAt=0,cloudPending=false;
  function onSchedule(db){
    /* Rebuild even when the page remains open across Shabbat -> Sunday. */
    lastPrayerDay=dayKey(new Date());
    saved=db;
    put('prayers-update-status','תפילות: '+latest(db,'prayersUpdatedAt'));
    put('elevator-update-status','מעלית: '+latest(db,'elevatorUpdatedAt'));
-   var current=currentWeek(new Date()),key=null,k,day=new Date().getDay(),item;
+   var now=new Date(),current=currentWeek(now),key=null,k,day=now.getDay(),item;
    if(db[current])key=current;
    else for(k in db)if(db.hasOwnProperty(k)&&/^20\d\d-\d\d-\d\d$/.test(k)&&k<current&&(!key||k>key))key=k;
+   item=key?db[key]:null;
+   lastFridayAfterCandles=fridayAfterCandles(now,item,key!==current);
    var p=el('weekly-prayers'),box=el('weekly-board');if(!p||!box)return;
    clear(p);
-   if(day===6){
+   if(day===6||lastFridayAfterCandles){
      p.appendChild(heading('בית הכנסת הרב אליהו אבוחצרא · שבת'));
      p.appendChild(entry('שחרית','08:00'));
    }else{
@@ -705,10 +734,19 @@ if(!window.SHABBAT_LEGACY_LOADED){
    }
    if(key){
      item=db[key]||{};
-     var rows=[];
-     if(day<=4){if(item.weekdayMincha)rows.push(['מנחה',item.weekdayMincha]);if(item.weekdayArvit)rows.push(['ערבית',item.weekdayArvit]);}
-     else if(day===5){if(item.fridayMinchaGedola)rows.push(['מנחה גדולה',item.fridayMinchaGedola]);}
-     else{if(item.shabbatMinchaGedola)rows.push(['מנחה גדולה',item.shabbatMinchaGedola]);if(item.shabbatArvit)rows.push(['ערבית',item.shabbatArvit]);}
+     var rows=[],combined;
+     if(day<=4){
+       if(validPrayerClock(item.weekdayMincha))rows.push(['מנחה',item.weekdayMincha]);
+       if(validPrayerClock(item.weekdayArvit))rows.push(['ערבית',item.weekdayArvit]);
+     }else if(day===5){
+       if(validPrayerClock(item.fridayMinchaGedola))rows.push(['מנחה גדולה – ערב שבת',item.fridayMinchaGedola]);
+       combined=combinedFridayClock(item,now,key!==current);
+       if(validPrayerClock(combined))rows.push(['מנחה, קבלת שבת וערבית',combined]);
+     }else{
+       if(validPrayerClock(item.shabbatMinchaGedola))rows.push(['מנחה גדולה',item.shabbatMinchaGedola]);
+       if(validPrayerClock(item.shabbatMinchaKetana))rows.push(['מנחה קטנה',item.shabbatMinchaKetana]);
+       if(validPrayerClock(item.shabbatArvit))rows.push(['ערבית מוצאי שבת',item.shabbatArvit]);
+     }
      if(rows.length)p.appendChild(heading('בית הכנסת שארית ישראל'));
      for(var j=0;j<rows.length;j++)p.appendChild(entry(rows[j][0],rows[j][1]));
      if(key!==current)p.appendChild(heading('⚠ נתונים מהשבוע הקודם'));
@@ -786,6 +824,9 @@ if(!window.SHABBAT_LEGACY_LOADED){
        onSchedule(localStore());
        refreshDailySources(now);
        cloudRequest();
+     }else if(now.getDay()===5 &&
+       fridayAfterCandles(now,saved[currentWeek(now)]||null,!saved[currentWeek(now)])!==lastFridayAfterCandles){
+       onSchedule(localStore());
      }else{
        renderUpcomingElevator(now,saved);
      }
