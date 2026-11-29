@@ -573,7 +573,10 @@ if(!window.SHABBAT_LEGACY_LOADED){
    row.className='weekly-entry';a.className='weekly-entry-label';b.className='weekly-entry-time';
    a.textContent=name;b.textContent=time;row.appendChild(a);row.appendChild(b);return row;
  }
+ var lastPrayerDay='',lastCloudRequestedAt=0,cloudPending=false;
  function onSchedule(db){
+   /* Rebuild even when the page remains open across Shabbat -> Sunday. */
+   lastPrayerDay=dayKey(new Date());
    saved=db;
    put('prayers-update-status','תפילות: '+latest(db,'prayersUpdatedAt'));
    put('elevator-update-status','מעלית: '+latest(db,'elevatorUpdatedAt'));
@@ -605,6 +608,8 @@ if(!window.SHABBAT_LEGACY_LOADED){
    show(box,true);
  }
  function cloudRequest(){
+   /* Ignore overlapping requests on slow webOS 3 connections. */
+   if(cloudPending)return;
    var api=w.SHABBAT_CLOUD_READ_URL;
    if(!api||api.indexOf('https://script.google.com/macros/s/')!==0){
      note('⚠ כתובת ענן לא קיימת; מוצגים זמנים קבועים בלבד');
@@ -612,7 +617,8 @@ if(!window.SHABBAT_LEGACY_LOADED){
    }
    var callback='shabbatCloudCallback_'+new Date().getTime()+Math.floor(Math.random()*10000);
    var script=d.createElement('script'),finished=false;
-   function clearCb(){if(finished)return;finished=true;try{delete w[callback];}catch(e){w[callback]=null;}if(script.parentNode)script.parentNode.removeChild(script);}
+   cloudPending=true;lastCloudRequestedAt=new Date().getTime();
+   function clearCb(){if(finished)return;finished=true;cloudPending=false;try{delete w[callback];}catch(e){w[callback]=null;}if(script.parentNode)script.parentNode.removeChild(script);}
    w[callback]=function(payload){
      if(payload&&payload.ok===true&&payload.data&&payload.data.format==='halachic-weekly-v1'&&payload.data.weeks){
        var db=localStore(),x=payload.data.weeks,k;
@@ -658,6 +664,20 @@ if(!window.SHABBAT_LEGACY_LOADED){
    safeRequest('תאריך','https://www.hebcal.com/converter?cfg=json&date='+date+'&g2h=1&strict=1',onHebrew);
    safeRequest('לוח','https://www.hebcal.com/hebcal?v=1&cfg=json&maj=on&min=on&mod=on&nx=on&mf=on&ss=on&year='+date.slice(0,4)+'&month='+date.slice(5,7)+'&geo=geoname&geonameid=294801&M=on',onCalendar);
    cloudRequest();
+   /* Long-running TV: time/weekday changes independently of the on-screen
+      seconds clock. Re-read schedule at each local date rollover and after
+      the browser resumes from sleep. Never wait for a manual refresh. */
+   setInterval(function(){
+     var now=new Date(),today=dayKey(now);
+     if(today!==lastPrayerDay){
+       onSchedule(localStore());
+       cloudRequest();
+     }
+   },30000);
+   /* Weekly settings can change in the cloud while the kiosk stays open. */
+   setInterval(function(){
+     if(new Date().getTime()-lastCloudRequestedAt>=14*60*1000)cloudRequest();
+   },60000);
  }
  setTimeout(start,5500);
 })(window,document);
