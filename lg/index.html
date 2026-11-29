@@ -262,6 +262,17 @@ html.light-theme #weekly-board{
  display:block!important;position:static!important;
  height:auto!important;line-height:1.2!important;
 }
+/* LG elevator preview: three compact slots in ONE row, avoiding the
+   already crowded physical-left prayers panel; ES5 / old flexbox safe. */
+#right #elevator-next-widget{padding:6px 8px;margin-bottom:5px;}
+#right #elevator-next-rows{display:-webkit-flex;display:flex;direction:rtl;width:100%;}
+#right .elevator-next-slot{display:block;-webkit-flex:1 1 0;flex:1 1 0;min-width:0;
+ text-align:center;border:1px solid #385e69;margin:2px;padding:4px 1px;}
+#right .elevator-next-time{font-size:17px;line-height:1.25;font-weight:bold;
+ white-space:nowrap;direction:ltr;color:#e0c17a;}
+#right .elevator-next-caption{font-size:13px;line-height:1.25;color:#a8bbcc;}
+html.light-theme #right .elevator-next-time{color:#684712;}
+html.light-theme #right .elevator-next-caption{color:#41566f;}
 </style>
 <script>
 (function(){
@@ -676,7 +687,14 @@ if(!window.SHABBAT_LEGACY_LOADED){
      if(row.b<=mins)continue;
      label=mins>=row.a&&mins<row.b?'פעיל עכשיו':row.repeated?'מחזור מוצאי שבת':'החלון הבא';
      displayEnd=row.b<minuteOf(row.end)?pad(Math.floor(row.b/60))+':'+pad(row.b%60):row.end;
-     grid.appendChild(entry(label,row.start+'–'+displayEnd));count++;
+     var slot=d.createElement('div'),timeCell=d.createElement('div'),caption=d.createElement('div');
+     slot.className='elevator-next-slot';
+     timeCell.className='elevator-next-time';
+     caption.className='elevator-next-caption';
+     timeCell.textContent=row.start+'–'+displayEnd;
+     caption.textContent=label;
+     slot.appendChild(timeCell);slot.appendChild(caption);
+     grid.appendChild(slot);count++;
    }
    if(!count)grid.appendChild(heading('אין חלונות מעלית נוספים להיום'));
    if(day===6&&!cutoff)grid.appendChild(heading('⚠ זמן עצירת המעלית לא אומת — טען את העמוד לפני שבת'));
