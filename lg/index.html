@@ -589,8 +589,8 @@ if(!window.SHABBAT_LEGACY_LOADED){
  /* Same validated latest-available timetable selection as
     ShabbatUpdateStatus.elevatorSchedule in the regular board. */
  function validElevatorRange(row){
-   return !!(row&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(row.start||'')&&
-     /^([01]\\d|2[0-3]):[0-5]\\d$/.test(row.end||'')&&row.end>row.start);
+   return !!(row&&/^([01]\d|2[0-3]):[0-5]\d$/.test(row.start||'')&&
+     /^([01]\d|2[0-3]):[0-5]\d$/.test(row.end||'')&&row.end>row.start);
  }
  function minuteOf(time){return (+time.slice(0,2))*60+(+time.slice(3,5));}
  function saturdayOf(date){
@@ -600,7 +600,7 @@ if(!window.SHABBAT_LEGACY_LOADED){
  }
  function latestElevatorSource(db,week){
    var key,best='',data=null,lists,i,j,hasValid;
-   for(key in db)if(db.hasOwnProperty(key)&&/^20\\d\\d-\\d\\d-\\d\\d$/.test(key)&&key<=week){
+   for(key in db)if(db.hasOwnProperty(key)&&/^20\d\d-\d\d-\d\d$/.test(key)&&key<=week){
      data=db[key];
      if(!data||typeof data!=='object')continue;
      lists=[data.elevatorFriday,data.elevatorSaturday];hasValid=false;
