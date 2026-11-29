@@ -416,6 +416,7 @@ if(!window.SHABBAT_LEGACY_LOADED){
 (function(w,d) {
  var initialized=false, done={}, failures=[], saved={};
  var shabbatItems=[], calendarItems=[], solar={}, hebDate=null;
+ var havdalahBySaturdayKey='rouach_lg_havdalah_by_saturday_v1';
  function el(id){return d.getElementById(id);}
  function put(id,text){var n=el(id);if(n)n.textContent=text;}
  function pad(n){return n<10?'0'+n:String(n);}
@@ -528,7 +529,19 @@ if(!window.SHABBAT_LEGACY_LOADED){
    put('shabbat-big',p?'שבת '+p:'שבת קודש');
    put('val-candles',candles?clock(candles):'–');
    put('val-havdalah',havdalah?clock(havdalah):'–');
-   put('val-rt',havdalah?clock(new Date(dateObj(havdalah).getTime()+30*60000)):'–');
+   put('val-rt',havdalah&&dateObj(havdalah)?clock(new Date(dateObj(havdalah).getTime()+30*60000)):'–');
+   /* Persist only a verified Saturday Havdalah. The current Sunday-to-Saturday
+      key is checked again when rendering the elevator's repeat cutoff. */
+   var hd=dateObj(havdalah);
+   if(hd&&hd.getDay()===6){
+     try{
+       var cutoffs=JSON.parse(localStorage.getItem(havdalahBySaturdayKey)||'{}');
+       if(!cutoffs||typeof cutoffs!=='object')cutoffs={};
+       cutoffs[dayKey(hd)]=havdalah;
+       localStorage.setItem(havdalahBySaturdayKey,JSON.stringify(cutoffs));
+     }catch(e){}
+   }
+   renderUpcomingElevator(new Date(),saved);
  }
  function onCalendar(data){
    calendarItems=data.items||[];
@@ -573,6 +586,101 @@ if(!window.SHABBAT_LEGACY_LOADED){
    row.className='weekly-entry';a.className='weekly-entry-label';b.className='weekly-entry-time';
    a.textContent=name;b.textContent=time;row.appendChild(a);row.appendChild(b);return row;
  }
+ /* Same validated latest-available timetable selection as
+    ShabbatUpdateStatus.elevatorSchedule in the regular board. */
+ function validElevatorRange(row){
+   return !!(row&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(row.start||'')&&
+     /^([01]\\d|2[0-3]):[0-5]\\d$/.test(row.end||'')&&row.end>row.start);
+ }
+ function minuteOf(time){return (+time.slice(0,2))*60+(+time.slice(3,5));}
+ function saturdayOf(date){
+   var sat=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);
+   sat.setDate(sat.getDate()+(6-sat.getDay()));
+   return dayKey(sat);
+ }
+ function latestElevatorSource(db,week){
+   var key,best='',data=null,lists,i,j,hasValid;
+   for(key in db)if(db.hasOwnProperty(key)&&/^20\\d\\d-\\d\\d-\\d\\d$/.test(key)&&key<=week){
+     data=db[key];
+     if(!data||typeof data!=='object')continue;
+     lists=[data.elevatorFriday,data.elevatorSaturday];hasValid=false;
+     for(i=0;i<lists.length;i++){
+       if(!lists[i]||typeof lists[i].length!=='number')continue;
+       for(j=0;j<lists[i].length;j++)if(validElevatorRange(lists[i][j])){hasValid=true;break;}
+       if(hasValid)break;
+     }
+     if(hasValid&&key>best)best=key;
+   }
+   return {data:best?db[best]:null,old:!!best&&best!==week};
+ }
+ function verifiedHavdalah(now){
+   var sat=saturdayOf(now),raw='',cache,dt;
+   try{
+     cache=JSON.parse(localStorage.getItem(havdalahBySaturdayKey)||'{}');
+     if(cache&&typeof cache==='object')raw=cache[sat]||'';
+   }catch(e){}
+   if(!raw){
+     var i,item;
+     for(i=0;i<shabbatItems.length;i++){
+       item=shabbatItems[i];
+       if(item&&item.category==='havdalah'&&item.date&&String(item.date).slice(0,10)===sat){
+         raw=item.date;break;
+       }
+     }
+   }
+   dt=dateObj(raw);
+   return dt&&dayKey(dt)===sat?dt:null;
+ }
+ function renderUpcomingElevator(now,db){
+   var widget=el('elevator-next-widget'),grid=el('elevator-next-rows');
+   if(!widget||!grid)return;
+   var day=now.getDay();
+   if(day!==5&&day!==6){show(widget,false);clear(grid);return;}
+   var source=latestElevatorSource(db||{},currentWeek(now));
+   if(!source.data){show(widget,false);clear(grid);return;}
+   var title=widget.querySelector('.elevator-next-title');
+   if(title)title.textContent='מעלית שבת · שלושת החלונות הקרובים'+(source.old?' · ⚠ עדכון קודם':'');
+   var mins=now.getHours()*60+now.getMinutes(),endTime=null,cutoff=null;
+   if(day===6){
+     var havdalah=verifiedHavdalah(now);
+     if(havdalah)cutoff=new Date(havdalah.getTime()+30*60000);
+     if(cutoff&&now.getTime()>=cutoff.getTime()){
+       clear(grid);grid.appendChild(heading('פעילות מעלית השבת הסתיימה'));
+       show(widget,true);return;
+     }
+   }
+   var rows=[],data=source.data,i,r,a,b,list;
+   list=day===5?data.elevatorFriday:data.elevatorSaturday;
+   if(list&&typeof list.length==='number')for(i=0;i<list.length;i++){
+     r=list[i];if(!validElevatorRange(r))continue;
+     rows.push({start:r.start,end:r.end,a:minuteOf(r.start),b:minuteOf(r.end),repeated:false});
+   }
+   if(day===6){
+     list=data.elevatorFriday;
+     if(list&&typeof list.length==='number')for(i=0;i<list.length;i++){
+       r=list[i];if(!validElevatorRange(r))continue;
+       a=minuteOf(r.start);b=minuteOf(r.end);
+       if(cutoff){
+         var endMinutes=cutoff.getHours()*60+cutoff.getMinutes();
+         if(endMinutes<b)b=endMinutes;
+       }
+       if(b>a)rows.push({start:r.start,end:r.end,a:a,b:b,repeated:true});
+     }
+   }
+   rows.sort(function(x,y){return x.a-y.a;});
+   clear(grid);
+   var count=0,row,label,displayEnd;
+   for(i=0;i<rows.length&&count<3;i++){
+     row=rows[i];
+     if(row.b<=mins)continue;
+     label=mins>=row.a&&mins<row.b?'פעיל עכשיו':row.repeated?'מחזור מוצאי שבת':'החלון הבא';
+     displayEnd=row.b<minuteOf(row.end)?pad(Math.floor(row.b/60))+':'+pad(row.b%60):row.end;
+     grid.appendChild(entry(label,row.start+'–'+displayEnd));count++;
+   }
+   if(!count)grid.appendChild(heading('אין חלונות מעלית נוספים להיום'));
+   if(day===6&&!cutoff)grid.appendChild(heading('⚠ זמן עצירת המעלית לא אומת — טען את העמוד לפני שבת'));
+   show(widget,true);
+ }
  var lastPrayerDay='',lastCloudRequestedAt=0,cloudPending=false;
  function onSchedule(db){
    /* Rebuild even when the page remains open across Shabbat -> Sunday. */
@@ -606,6 +714,7 @@ if(!window.SHABBAT_LEGACY_LOADED){
      if(key!==current)p.appendChild(heading('⚠ נתונים מהשבוע הקודם'));
    }
    show(box,true);
+   renderUpcomingElevator(new Date(),db);
  }
  function cloudRequest(){
    /* Ignore overlapping requests on slow webOS 3 connections. */
@@ -633,6 +742,13 @@ if(!window.SHABBAT_LEGACY_LOADED){
    (d.head||d.getElementsByTagName('head')[0]).appendChild(script);
    setTimeout(function(){if(!finished){clearCb();put('legacy-status','⚠ שירות התפילות לא השיב');}},20000);
  }
+ function refreshDailySources(now){
+   var date=dayKey(now);
+   safeRequest('זמני יום','https://www.hebcal.com/zmanim?cfg=json&geonameid=294801&date='+date+'&sec=1',onZmanim);
+   safeRequest('שבת','https://www.hebcal.com/shabbat?cfg=json&geonameid=294801&m=18&b=18&M=on',onShabbat);
+   safeRequest('תאריך','https://www.hebcal.com/converter?cfg=json&date='+date+'&g2h=1&strict=1',onHebrew);
+   safeRequest('לוח','https://www.hebcal.com/hebcal?v=1&cfg=json&maj=on&min=on&mod=on&nx=on&mf=on&ss=on&year='+date.slice(0,4)+'&month='+date.slice(5,7)+'&geo=geoname&geonameid=294801&M=on',onCalendar);
+ }
  function start(){
    if(initialized)return;
    if(w.SHABBAT_LEGACY_STARTED){
@@ -659,10 +775,7 @@ if(!window.SHABBAT_LEGACY_LOADED){
        put('last-updated','LG · נתונים שמורים מהיום; בודק עדכונים');
      }catch(cacheError){}
    }
-   safeRequest('זמני יום','https://www.hebcal.com/zmanim?cfg=json&geonameid=294801&date='+date+'&sec=1',onZmanim);
-   safeRequest('שבת','https://www.hebcal.com/shabbat?cfg=json&geonameid=294801&m=18&b=18&M=on',onShabbat);
-   safeRequest('תאריך','https://www.hebcal.com/converter?cfg=json&date='+date+'&g2h=1&strict=1',onHebrew);
-   safeRequest('לוח','https://www.hebcal.com/hebcal?v=1&cfg=json&maj=on&min=on&mod=on&nx=on&mf=on&ss=on&year='+date.slice(0,4)+'&month='+date.slice(5,7)+'&geo=geoname&geonameid=294801&M=on',onCalendar);
+   refreshDailySources(now);
    cloudRequest();
    /* Long-running TV: time/weekday changes independently of the on-screen
       seconds clock. Re-read schedule at each local date rollover and after
@@ -671,7 +784,10 @@ if(!window.SHABBAT_LEGACY_LOADED){
      var now=new Date(),today=dayKey(now);
      if(today!==lastPrayerDay){
        onSchedule(localStore());
+       refreshDailySources(now);
        cloudRequest();
+     }else{
+       renderUpcomingElevator(now,saved);
      }
    },30000);
    /* Weekly settings can change in the cloud while the kiosk stays open. */
