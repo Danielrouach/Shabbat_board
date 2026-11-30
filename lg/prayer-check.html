@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LG · בדיקת מקור זמני התפילות</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0d1626;color:#fff;font-family:Arial,sans-serif}
+#wrap{padding:25px 35px;max-width:1250px;margin:auto}
+h1{font-size:34px;margin:4px 0 16px;color:#edce7b}
+p{font-size:22px;margin:10px 0;color:#c9d8ed}
+.block{border:2px solid #6d8eb2;padding:15px 20px;margin:18px 0;background:#172740}
+.heading{font-size:26px;font-weight:bold;margin-bottom:10px;color:#edce7b}
+.value{font-size:28px;line-height:1.6}
+.detail{font-size:18px;color:#b9c8d8}
+.danger{color:#ffcc8a}
+button{padding:12px 24px;font-size:23px;background:#274d76;border:2px solid #edce7b;color:#fff}
+</style>
+<script src="../cloud-config.js"></script>
+</head>
+<body>
+<div id="wrap">
+<h1>בדיקת מנחה וערבית — טלוויזיית LG</h1>
+<p>בדיקה לקריאה בלבד. אינה משנה את זמני התפילות או את הלוח.</p>
+<div id="today" class="detail">טוען תאריך...</div>
+<div class="block"><div class="heading">1. נתונים שמורים בטלוויזיה</div><div id="local" class="value">טוען...</div></div>
+<div class="block"><div class="heading">2. נתונים מהענן — קריאה חדשה</div><div id="remote" class="value">מתחבר...</div></div>
+<div class="block"><div class="heading">3. השוואה</div><div id="comparison" class="value">ממתין לנתוני הענן...</div></div>
+<button type="button" onclick="location.reload()">רענן בדיקה</button>
+</div>
+<script>
+(function(w,d){
+ var currentKey='',localValue=null,remoteValue=null;
+ function el(x){return d.getElementById(x)}
+ function pad(x){return x<10?'0'+x:String(x)}
+ function key(v){return v.getFullYear()+'-'+pad(v.getMonth()+1)+'-'+pad(v.getDate())}
+ function week(){var v=new Date(),n=new Date(v.getFullYear(),v.getMonth(),v.getDate(),12);n.setDate(n.getDate()-n.getDay());return key(n)}
+ function valid(k){return /^20\d{2}-\d{2}-\d{2}$/.test(k)}
+ function pick(db){
+  if(!db||!db.weeks)return {found:false};
+  var weeks=db.weeks,k,selected=weeks[currentKey]?currentKey:'';
+  if(!selected)for(k in weeks)if(weeks.hasOwnProperty(k)&&valid(k)&&k<currentKey&&(!selected||k>selected))selected=k;
+  var entry=selected?weeks[selected]:null;
+  return {found:!!entry,key:selected,entry:entry||{}};
+ }
+ function textOf(v){
+  if(!v.found)return 'לא נמצאו נתונים לשבוע הנוכחי או לשבוע קודם';
+  var x=v.entry;
+  return 'שבוע מקור: '+v.key+(v.key!==currentKey?' (עדכון קודם)':' (שבוע נוכחי)')+
+    '\nמנחה (weekdayMincha): '+(x.weekdayMincha||'חסר')+
+    '\nערבית (weekdayArvit): '+(x.weekdayArvit||'חסר')+
+    '\nעדכון תפילות: '+(x.prayersUpdatedAt||'לא ידוע');
+ }
+ function display(node,v){node.textContent=textOf(v);node.style.whiteSpace='pre-line'}
+ function compare(){
+  if(!localValue||!remoteValue)return;
+  if(!remoteValue.found){el('comparison').textContent='בענן אין ערכים מתאימים. ייתכן שהטלוויזיה משתמשת בשעות שמורות.';return}
+  var a=localValue.entry||{},b=remoteValue.entry||{},msg=[];
+  if(!localValue.found)msg.push('אין מטמון בטלוויזיה');
+  else if(a.weekdayMincha===b.weekdayMincha&&a.weekdayArvit===b.weekdayArvit)msg.push('המטמון והענן זהים.');
+  else msg.push('המטמון והענן שונים!');
+  if(b.weekdayMincha===b.weekdayArvit)msg.push('⚠ בענן מנחה וערבית זהות — יש לבדוק את נתוני הניהול.');
+  else if(b.weekdayMincha==='16:20')msg.push('בענן מנחה היא 16:20; אם הלוח מציג 16:55, נדרש תיקון מטמון או הצגה.');
+  else msg.push('בענן שעת המנחה היא '+(b.weekdayMincha||'חסרה')+'; אין לשנותה בלי לאמת.');
+  el('comparison').textContent=msg.join(' ');
+ }
+ currentKey=week();
+ el('today').textContent='תאריך: '+key(new Date())+' | תחילת שבוע: '+currentKey;
+ try{
+  var saved=JSON.parse(localStorage.getItem('halachic_kiosk_weekly_v1')||'{}');
+  localValue=pick({weeks:saved});
+  display(el('local'),localValue);
+ }catch(err){localValue={found:false,entry:{}};el('local').textContent='שגיאת קריאה מהמטמון';}
+ var url=w.SHABBAT_CLOUD_READ_URL||'';
+ if(url.indexOf('https://script.google.com/macros/s/')!==0){el('remote').textContent='כתובת השירות אינה מוגדרת';return}
+ var cb='shabbatCloudCallback_'+(new Date().getTime())+Math.floor(Math.random()*10000),loaded=false;
+ var script=d.createElement('script');
+ function finish(){loaded=true;try{delete w[cb]}catch(e){w[cb]=null}if(script.parentNode)script.parentNode.removeChild(script)}
+ w[cb]=function(response){
+  if(loaded)return;
+  if(response&&response.ok===true&&response.data&&response.data.weeks){
+   remoteValue=pick(response.data);
+   display(el('remote'),remoteValue);
+   compare();
+  }else el('remote').textContent='תגובת ענן לא תקינה';
+  finish();
+ };
+ script.onerror=function(){if(!loaded){el('remote').textContent='שגיאת תקשורת בענן';finish()}};
+ script.src=url+(url.indexOf('?')>=0?'&':'?')+'callback='+encodeURIComponent(cb)+'&t='+(new Date().getTime());
+ (d.head||d.getElementsByTagName('head')[0]).appendChild(script);
+ setTimeout(function(){if(!loaded){el('remote').textContent='שירות הענן לא הגיב בתוך 20 שניות';finish()}},20000);
+})(window,document);
+</script>
+</body>
+</html>
