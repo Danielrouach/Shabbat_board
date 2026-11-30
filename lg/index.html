@@ -348,7 +348,7 @@ html.light-theme #right .elevator-next-caption{color:#41566f;}
    <button id="lg-text-shrink" type="button" title="הקטנת טקסט בעמודות הלוח" aria-label="הקטן טקסט">א−</button>
    <button id="fullscreen-btn" type="button">⛶ מסך מלא</button>
    <button id="keep-awake-btn" type="button">מסך פעיל</button>
-   <a data-elevator-link href="../elevator/">🛗 מסך מעלית</a>
+   <a data-elevator-link href="../elevator/">מסך מעלית</a>
   </div>
   <div id="footer-right">
    <span id="prayers-update-status">זמני תפילות: בודק…</span>
@@ -403,7 +403,7 @@ html.light-theme #right .elevator-next-caption{color:#41566f;}
    window.SHABBAT_LG_THEME_TOUCHED=true;
    var doc=document.documentElement,light=(' '+doc.className+' ').indexOf(' light-theme ')<0;
    doc.className=doc.className.split('light-theme').join('').replace(/  +/g,' ')+(light?' light-theme':'');
-   themeButton.textContent=light?'☾ מצב כהה':'☀ מצב בהיר';
+   themeButton.textContent=light?'מצב כהה':'☀ מצב בהיר';
    try{localStorage.setItem('rouach_shabbat_theme_v1',light?'light':'dark')}catch(err){}
  };
  window.onerror=function(message){
@@ -501,7 +501,7 @@ if(!window.SHABBAT_LEGACY_LOADED){
    if((!auto||auto.checked)&&!w.SHABBAT_LG_THEME_TOUCHED&&rise&&sunset){
      var daylight=new Date()>=rise&&new Date()<sunset;
      d.documentElement.className=d.documentElement.className.split('light-theme').join('')+(daylight?' light-theme':'');
-     put('theme-toggle',daylight?'☾ מצב כהה':'☀ מצב בהיר');
+     put('theme-toggle',daylight?'מצב כהה':'☀ מצב בהיר');
    }
  }
  function numeral(n){
