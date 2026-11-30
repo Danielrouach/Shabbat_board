@@ -375,7 +375,7 @@ w.SHABBAT_LEGACY_LOADED=true;
     if(!mode){try{mode=localStorage.getItem('rouach_shabbat_theme_v1')||'dark';}catch(e){mode='dark';}}
     d.documentElement.className=d.documentElement.className.replace(/\s*light-theme/g,'')+(mode==='light'?' light-theme':'');
     var buttons=d.querySelectorAll('[data-theme-toggle]'), checks=d.querySelectorAll('[data-theme-auto]'),i;
-    for(i=0;i<buttons.length;i++)buttons[i].textContent=mode==='light'?'☾ מצב כהה':'☀ מצב בהיר';
+    for(i=0;i<buttons.length;i++)buttons[i].textContent=mode==='light'?'מצב כהה':'☀ מצב בהיר';
     for(i=0;i<checks.length;i++)checks[i].checked=auto;
   }
   function bindTheme(){
