@@ -11,7 +11,7 @@
   {hour:16,minute:14,name:'שילה אברהם',message:'מזל טוב לשילה אברהם!'}
  ];
  var dateSeen='',validDate=false,root=null,countText=null,nameText=null,subText=null,activePhase='',played={};
- var audio=null,ctx=null,confetti=null;
+ var audio=null,lastPaint='';
  function pad(n){return n<10?'0'+n:String(n);}
  function todayKey(now){return now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());}
  function isKislev(m){return m===9||m==='9'||m==='Kislev'||m==='כסלו';}
@@ -36,10 +36,10 @@
    '#rouach-birthday-overlay{position:fixed!important;top:0!important;left:0!important;width:100%!important;height:100%!important;z-index:2147483000!important;display:none;overflow:hidden;text-align:center;direction:rtl;color:#fff;background:radial-gradient(ellipse at 50% 25%,#303b88 0%,#19164d 45%,#100b28 100%);font-family:Arial,sans-serif;-webkit-box-sizing:border-box;box-sizing:border-box;}'+
    '#rouach-birthday-overlay *{-webkit-box-sizing:border-box;box-sizing:border-box;}'+
    '#rouach-birthday-overlay .rb-center{position:absolute;left:4%;width:92%;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%);z-index:2;}'+
-   '#rouach-birthday-overlay .rb-kicker{font-size:clamp(24px,3vw,50px);font-weight:bold;color:#ffe4a2;text-shadow:0 2px 8px #000;}'+
-   '#rouach-birthday-overlay .rb-message{font-weight:bold;font-size:clamp(48px,7.2vw,140px);line-height:1.16;margin:22px 0;color:#fff6dd;text-shadow:0 4px 0 #8d4b9e,0 8px 25px #000;}'+
-   '#rouach-birthday-overlay .rb-count{font-weight:bold;font-size:clamp(135px,20vw,330px);line-height:1.1;color:#fff2aa;text-shadow:0 8px 32px #000;}'+
-   '#rouach-birthday-overlay .rb-sub{font-size:clamp(21px,2.8vw,48px);color:#ffe5bd;font-weight:bold;margin-top:18px;}'+
+   '#rouach-birthday-overlay .rb-kicker{font-size:40px;font-size:clamp(24px,3vw,50px);font-weight:bold;color:#ffe4a2;text-shadow:0 2px 8px #000;}'+
+   '#rouach-birthday-overlay .rb-message{font-weight:bold;font-size:100px;font-size:clamp(48px,7.2vw,140px);line-height:1.16;margin:22px 0;color:#fff6dd;text-shadow:0 4px 0 #8d4b9e,0 8px 25px #000;}'+
+   '#rouach-birthday-overlay .rb-count{font-weight:bold;font-size:250px;font-size:clamp(135px,20vw,330px);line-height:1.1;color:#fff2aa;text-shadow:0 8px 32px #000;}'+
+   '#rouach-birthday-overlay .rb-sub{font-size:38px;font-size:clamp(21px,2.8vw,48px);color:#ffe5bd;font-weight:bold;margin-top:18px;}'+
    '#rouach-birthday-overlay .rb-piece{position:absolute;top:-12%;height:23px;width:12px;border-radius:3px;opacity:.9;-webkit-animation:rb-fall 5s linear infinite;animation:rb-fall 5s linear infinite;}'+
    '#rouach-birthday-overlay .rb-spark{position:absolute;width:10px;height:10px;border-radius:50%;box-shadow:0 0 20px #ffdf85;background:#ffefb1;-webkit-animation:rb-pulse 1.9s ease-in-out infinite;animation:rb-pulse 1.9s ease-in-out infinite;}'+
    '@-webkit-keyframes rb-fall{0%{-webkit-transform:translateY(-5vh) rotate(0deg)}100%{-webkit-transform:translateY(120vh) rotate(720deg)}}'+
@@ -97,7 +97,7 @@
    subText.textContent='הספירה לאחור החלה';
   }else{
    nameText.textContent=track.message;
-   countText.style.display='none';
+   countText.style.display='none';countText.textContent='';
    subText.textContent='מזל טוב! שמחה, בריאות ואושר!';
   }
  }
@@ -116,10 +116,11 @@
   var phaseId=key+':'+found.hour+':'+found.minute+':'+phase;
   if(phase==='celebrate'&&!played[phaseId]){played[phaseId]=true;playStartSound();}
   activePhase=phaseId;
-  display(phase,found,remaining);
+  var paint=phaseId+':'+remaining;
+  if(lastPaint!==paint){lastPaint=paint;display(phase,found,remaining);}
  }
  function hide(){
-  if(activePhase){activePhase='';stopAudio();}
+  if(activePhase){activePhase='';lastPaint='';stopAudio();}
   if(root)root.style.display='none';
  }
  function init(){create();update();w.setInterval(update,200);}
