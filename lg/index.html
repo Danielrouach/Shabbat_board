@@ -515,6 +515,7 @@ if(!window.SHABBAT_LEGACY_LOADED){
  function year(n){n=Number(n);return n>=1000?numeral(Math.floor(n/1000))+numeral(n%1000):numeral(n);}
  function onHebrew(v){
    hebDate=v;if(!v.hy||!v.hd)return;
+   if(w.RouachKislevCelebration)w.RouachKislevCelebration.setHebrewDate(v,dayKey(new Date()));
    var months={Nisan:'ניסן',Iyyar:'אייר',Sivan:'סיון',Tamuz:'תמוז',Av:'אב',Elul:'אלול',Tishrei:'תשרי',Cheshvan:'חשוון',Kislev:'כסלו',Tevet:'טבת',Shvat:'שבט',Adar:'אדר','Adar I':'אדר א׳','Adar II':'אדר ב׳'};
    var month=(v.heDateParts&&v.heDateParts.m)||months[v.hm]||v.hm;
    put('hebrew-date',numeral(v.hd)+' ב'+month+' '+year(v.hy));
@@ -1058,5 +1059,6 @@ if(!window.SHABBAT_LEGACY_LOADED){
 </script>
 <!-- Separate, fail-closed private visit statistics; no visual changes. -->
 <script src="../analytics-tracker.js?v=20261126-datapanel"></script>
+<script src="../kislev-birthday.js"></script>
 </body>
 </html>
