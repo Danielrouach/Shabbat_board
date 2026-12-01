@@ -11,7 +11,7 @@
   {hour:16,minute:14,name:'שילה אברהם',message:'מזל טוב לשילה אברהם!'}
  ];
  var dateSeen='',validDate=false,root=null,countText=null,nameText=null,subText=null,activePhase='',played={};
- var audio=null,lastPaint='',soundButton=null;
+ var audio=null,lastPaint='',soundButton=null,audioStatus='';
  function pad(n){return n<10?'0'+n:String(n);}
  function todayKey(now){return now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());}
  function isKislev(m){return m===9||m==='9'||m==='Kislev'||m==='כסלו';}
@@ -59,8 +59,16 @@
   subText=d.createElement('div');subText.className='rb-sub';
   center.appendChild(kicker);center.appendChild(nameText);center.appendChild(countText);center.appendChild(subText);
   soundButton=d.createElement('button');soundButton.className='rb-sound';soundButton.type='button';
-  soundButton.textContent='נגן מוזיקה';
-  soundButton.onclick=function(){if(audio){try{var p=audio.play();if(p&&p.then)p.then(function(){soundButton.style.display='none';});}catch(e){}}};
+  soundButton.textContent='נגן את שיר יום ההולדת';
+  soundButton.onclick=function(){
+   /* A real click is required by some LG browsers, even if autoplay was tried. */
+   if(!audio)makeAudio();
+   try{
+    if(audio && audio.ended)audio.currentTime=0;
+    var p=audio.play();
+    if(p&&p['catch'])p['catch'](function(){soundButton.textContent='לא ניתן לנגן — בדוק את הקובץ או הדפדפן';});
+   }catch(e){soundButton.textContent='לא ניתן לנגן — בדוק את הקובץ או הדפדפן';}
+  };
   center.appendChild(soundButton);
   root.appendChild(center);
   var colors=['#ffd76d','#8ce7ff','#f78dbb','#a6ffcc','#d4b5ff','#fff'];
@@ -79,28 +87,56 @@
   }
   d.body.appendChild(root);
  }
- function playStartSound(){
-  /* The user-provided recording must be uploaded separately to AUDIO_URL.
-     Play once when the 5-minute birthday segment begins; never during countdown. */
-  if(!AUDIO_URL)return;
-  try{
-   if(!audio){
-    audio=d.createElement('audio');
-    audio.preload='auto';
-    audio.src=AUDIO_URL;
-    audio.loop=false; /* Play the three-minute recording once; visual greeting stays five minutes. */
-    audio.onerror=function(){if(soundButton)soundButton.style.display='none';};
-   }
-   audio.currentTime=0;
+ function showSoundButton(label){
+  if(!soundButton)return;
+  soundButton.textContent=label||'נגן את שיר יום ההולדת';
+  if(activePhase.indexOf(':celebrate')>=0)soundButton.style.display='inline-block';
+ }
+ function makeAudio(){
+  if(audio||!AUDIO_URL)return;
+  audio=d.createElement('audio');
+  audio.preload='auto';
+  audio.src=AUDIO_URL;
+  audio.loop=false; /* Exactly one play, not a loop. */
+  audio.style.display='none';
+  audio.onplaying=function(){
+   audioStatus='playing';
    if(soundButton)soundButton.style.display='none';
+  };
+  audio.onerror=function(){
+   audioStatus='error';
+   showSoundButton('השיר לא נטען — בדוק את קובץ השמע');
+  };
+  audio.onended=function(){
+   audioStatus='ended';
+   if(soundButton)soundButton.style.display='none';
+  };
+  /* Connected media elements work more reliably on old TV browsers. */
+  if(d.body)d.body.appendChild(audio);
+  try{if(audio.load)audio.load();}catch(e){}
+ }
+ function playStartSound(){
+  if(!AUDIO_URL)return;
+  makeAudio();
+  if(!audio)return;
+  try{
+   audio.currentTime=0;
+   audioStatus='attempted';
+   /* Always provide manual fallback; playing event hides it when sound starts. */
+   showSoundButton('אם אין מוזיקה — לחץ לניגון');
    var p=audio.play();
    if(p&&p['catch'])p['catch'](function(){
-     if(soundButton&&activePhase.indexOf(':celebrate')>=0)soundButton.style.display='inline-block';
+    audioStatus='blocked';
+    showSoundButton('לחץ כאן להפעלת המוזיקה');
    });
-  }catch(e){if(soundButton)soundButton.style.display='inline-block';}
+  }catch(e){
+   audioStatus='blocked';
+   showSoundButton('לחץ כאן להפעלת המוזיקה');
+  }
  }
  function stopAudio(){
   if(soundButton)soundButton.style.display='none';
+  audioStatus='';
   if(audio){try{audio.pause();audio.currentTime=0;}catch(e){}}
  }
  function display(phase,track,seconds){
@@ -115,6 +151,7 @@
    nameText.textContent=track.message;
    countText.style.display='none';countText.textContent='';
    subText.textContent='מזל טוב! שמחה, בריאות ואושר!';
+   if(soundButton&&audioStatus!=='playing'&&audioStatus!=='ended')soundButton.style.display='inline-block';
   }
  }
  function update(){
