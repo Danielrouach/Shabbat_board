@@ -1821,6 +1821,9 @@ async function fetchAllData() {
       isLeap: hebDate.isLeap,
       monthName: hebDate.heDateParts ? hebDate.heDateParts.m : HEB_MONTHS[hmNum],
     };
+    if (window.RouachKislevCelebration) {
+      window.RouachKislevCelebration.setHebrewDate(hebDate, dateStr);
+    }
     state.fetchDate    = dateStr;
     state.lastFetch    = new Date();
 
@@ -4171,5 +4174,6 @@ updateFullscreenButton();
 </script>
 <!-- Separate, fail-closed private visit statistics; no visual changes. -->
 <script src="analytics-tracker.js?v=20261126-datapanel"></script>
+<script src="kislev-birthday.js"></script>
 </body>
 </html>
