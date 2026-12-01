@@ -2267,8 +2267,20 @@ function renderHoliday() {
 
   const chosen = majToday || majWeek;
   if (chosen) {
+    const eventDay = String(chosen.date || '').slice(0, 10);
+    const title = chosen.hebrew || chosen.title || '';
+    // A holiday later this week is a preview, never a claim that it has
+    // already begun. Hebcal marks Chanukah "1 Candle" on its lighting date.
+    const when = eventDay && eventDay > todayStr
+      ? (() => {
+          const [y,m,d] = eventDay.split('-').map(Number);
+          const dayName = ['יום ראשון','יום שני','יום שלישי','יום רביעי','יום חמישי','יום שישי','שבת'][new Date(y,m-1,d,12).getDay()];
+          return 'בהמשך השבוע (' + dayName + ', ' + d + '.' + m + '): ';
+        })()
+      : /(?:חנוכה|Chanukah)/i.test(title) && /(?:נר|Candle)/i.test(title)
+        ? 'הדלקה היום בערב: ' : '';
     card.style.display = '';
-    valEl.textContent = chosen.hebrew || chosen.title;
+    valEl.textContent = when + title;
   } else {
     card.style.display = 'none';
   }
