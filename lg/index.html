@@ -568,7 +568,18 @@ if(!window.SHABBAT_LEGACY_LOADED){
      if(!rc&&(ev.category==='roshchodesh'||(ev.title&&ev.title.indexOf('Rosh Chodesh')===0)))rc=ev;
    }
    show(el('holiday-card'),!!h);
-   if(h)put('holiday-value',h.hebrew||h.title);
+   if(h){
+     var holidayText=h.hebrew||h.title||'',eventDay=String(h.date||'').slice(0,10);
+     if(eventDay>today){
+       var dayNames=['יום ראשון','יום שני','יום שלישי','יום רביעי','יום חמישי','יום שישי','שבת'];
+       var dateParts=eventDay.split('-'),eventDate=localDate(eventDay);
+       holidayText='בהמשך השבוע ('+dayNames[eventDate.getDay()]+', '+Number(dateParts[2])+'.'+Number(dateParts[1])+'): '+holidayText;
+     }else if((holidayText.indexOf('חנוכה')>=0||holidayText.indexOf('Chanukah')>=0)&&
+               (holidayText.indexOf('נר')>=0||holidayText.indexOf('Candle')>=0)){
+       holidayText='הדלקה היום בערב: '+holidayText;
+     }
+     put('holiday-value',holidayText);
+   }
    show(el('roshchodesh-card'),!!rc);
    if(rc)put('roshchodesh-value',rc.hebrew||rc.title);
    show(el('omer-card'),false);
