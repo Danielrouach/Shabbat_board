@@ -81,14 +81,14 @@
  }
  function playStartSound(){
   /* The user-provided recording must be uploaded separately to AUDIO_URL.
-     Loop only during the 5-minute birthday segment; never in countdown. */
+     Play once when the 5-minute birthday segment begins; never during countdown. */
   if(!AUDIO_URL)return;
   try{
    if(!audio){
     audio=d.createElement('audio');
     audio.preload='auto';
     audio.src=AUDIO_URL;
-    audio.loop=true;
+    audio.loop=false; /* Play the three-minute recording once; visual greeting stays five minutes. */
     audio.onerror=function(){if(soundButton)soundButton.style.display='none';};
    }
    audio.currentTime=0;
