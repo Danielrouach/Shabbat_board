@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בדיקת שיר יום הולדת ב-LG</title>
+<style>
+html,body{margin:0;padding:0;background:#131c2b;color:#fff;font-family:Arial,sans-serif;text-align:center}
+main{max-width:1000px;margin:30px auto;padding:20px}
+h1{font-size:40px;color:#f2d58f}p{font-size:24px;line-height:1.5}
+button{font:bold 28px Arial,sans-serif;color:#102037;background:#f6dc8a;border:3px solid #fff;border-radius:8px;padding:20px 30px;margin:15px}
+#state{font-size:27px;color:#a9ecdd;margin:20px}#error{font-size:22px;color:#ffcfad;word-wrap:break-word}
+audio{display:block;width:90%;margin:20px auto}
+</style>
+</head>
+<body>
+<main>
+<h1>בדיקת שיר יום הולדת</h1>
+<p>לחץ על "נגן" כדי לבדוק אם הטלוויזיה יכולה להשמיע את השיר.</p>
+<button id="play" type="button">נגן שיר</button>
+<button id="stop" type="button">עצור</button>
+<div id="state">ממתין לבדיקה</div>
+<div id="error"></div>
+<audio id="song" controls preload="metadata" src="/assets/%E2%99%AB%20Happy%20Birthday%20-%20%D7%99%D7%95%D7%9D%20%D7%94%D7%95%D7%9C%D7%93%D7%AA%20-%20-%20%D7%9C%D7%94%D7%A7%D7%AA%20%D7%A2%D7%93%D7%9F%20%E2%99%AB.mp3"></audio>
+<p>זוהי בדיקה בלבד; היא אינה משנה את זמני יום ההולדת או את הלוח.</p>
+</main>
+<script>
+(function(d){
+ var audio=d.getElementById('song'),status=d.getElementById('state'),error=d.getElementById('error');
+ audio.onloadedmetadata=function(){status.textContent='השיר נטען · אורך: '+Math.round(audio.duration)+' שניות';};
+ audio.onplaying=function(){status.textContent='מנגן כעת';error.textContent='';};
+ audio.onended=function(){status.textContent='הניגון הסתיים';};
+ audio.onerror=function(){status.textContent='שגיאה בטעינת קובץ השמע';error.textContent='קוד שגיאה: '+(audio.error?audio.error.code:'לא ידוע');};
+ d.getElementById('play').onclick=function(){
+  error.textContent='';
+  try{
+   if(audio.ended)audio.currentTime=0;
+   var p=audio.play();
+   if(p&&p['catch'])p['catch'](function(e){status.textContent='הדפדפן חסם או לא הצליח לנגן';error.textContent=String(e&&e.message||e);});
+  }catch(e){status.textContent='הניגון נכשל';error.textContent=String(e&&e.message||e);}
+ };
+ d.getElementById('stop').onclick=function(){audio.pause();audio.currentTime=0;status.textContent='נעצר';};
+})(document);
+</script>
+</body>
+</html>
