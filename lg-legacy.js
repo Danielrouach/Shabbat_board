@@ -297,7 +297,19 @@ w.SHABBAT_LEGACY_LOADED=true;
       if(rc&&!rcWeek)rcWeek=ev;
     }
     var holiday=holidayToday||holidayUpcoming,rosh=rcToday||rcWeek;
-    var hlabel=holiday&&(holiday.hebrew||holiday.title);
+    var hlabel=holiday&&(holiday.hebrew||holiday.title),eventDay,parts,weekday;
+    if(hlabel){
+      eventDay=String(holiday.date||'').slice(0,10);
+      if(eventDay>day){
+        parts=eventDay.split('-');weekday=localDate(eventDay).getDay();
+        hlabel='בהמשך השבוע ('+
+          ['יום ראשון','יום שני','יום שלישי','יום רביעי','יום חמישי','יום שישי','שבת'][weekday]+
+          ', '+Number(parts[2])+'.'+Number(parts[1])+'): '+hlabel;
+      }else if((hlabel.indexOf('חנוכה')>=0||hlabel.indexOf('Chanukah')>=0)&&
+               (hlabel.indexOf('נר')>=0||hlabel.indexOf('Candle')>=0)){
+        hlabel='הדלקה היום בערב: '+hlabel;
+      }
+    }
     var rlabel=rosh&&(rosh.hebrew||rosh.title);
     hidden(el('holiday-card'),!hlabel);
     if(hlabel)txt('holiday-value',hlabel);
