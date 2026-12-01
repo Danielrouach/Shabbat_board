@@ -5,13 +5,13 @@
 (function(w,d){
  'use strict';
  if(w.RouachKislevCelebration)return;
- var AUDIO_URL=''; /* Supply a properly licensed audio file path when available. */
+ var AUDIO_URL='/assets/birthday-eden.mp3'; /* Upload the user-supplied file here to enable music. */
  var tracks=[
   {hour:15,minute:55,name:'אליה משה',message:'מזל טוב לאליה משה!'},
   {hour:16,minute:14,name:'שילה אברהם',message:'מזל טוב לשילה אברהם!'}
  ];
  var dateSeen='',validDate=false,root=null,countText=null,nameText=null,subText=null,activePhase='',played={};
- var audio=null,lastPaint='';
+ var audio=null,lastPaint='',soundButton=null;
  function pad(n){return n<10?'0'+n:String(n);}
  function todayKey(now){return now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());}
  function isKislev(m){return m===9||m==='9'||m==='Kislev'||m==='כסלו';}
@@ -41,6 +41,7 @@
    '#rouach-birthday-overlay .rb-count{font-weight:bold;font-size:250px;font-size:clamp(135px,20vw,330px);line-height:1.1;color:#fff2aa;text-shadow:0 8px 32px #000;}'+
    '#rouach-birthday-overlay .rb-sub{font-size:38px;font-size:clamp(21px,2.8vw,48px);color:#ffe5bd;font-weight:bold;margin-top:18px;}'+
    '#rouach-birthday-overlay .rb-piece{position:absolute;top:-12%;height:23px;width:12px;border-radius:3px;opacity:.9;-webkit-animation:rb-fall 5s linear infinite;animation:rb-fall 5s linear infinite;}'+
+   '#rouach-birthday-overlay .rb-sound{display:none;margin:16px auto 0;padding:12px 22px;font:bold 25px Arial,sans-serif;color:#19164d;background:#ffe7a1;border:3px solid #fff1c6;border-radius:9px;cursor:pointer;}' +
    '#rouach-birthday-overlay .rb-spark{position:absolute;width:10px;height:10px;border-radius:50%;box-shadow:0 0 20px #ffdf85;background:#ffefb1;-webkit-animation:rb-pulse 1.9s ease-in-out infinite;animation:rb-pulse 1.9s ease-in-out infinite;}'+
    '@-webkit-keyframes rb-fall{0%{-webkit-transform:translateY(-5vh) rotate(0deg)}100%{-webkit-transform:translateY(120vh) rotate(720deg)}}'+
    '@keyframes rb-fall{0%{transform:translateY(-5vh) rotate(0deg)}100%{transform:translateY(120vh) rotate(720deg)}}'+
@@ -57,6 +58,10 @@
   countText=d.createElement('div');countText.className='rb-count';
   subText=d.createElement('div');subText.className='rb-sub';
   center.appendChild(kicker);center.appendChild(nameText);center.appendChild(countText);center.appendChild(subText);
+  soundButton=d.createElement('button');soundButton.className='rb-sound';soundButton.type='button';
+  soundButton.textContent='נגן מוזיקה';
+  soundButton.onclick=function(){if(audio){try{var p=audio.play();if(p&&p.then)p.then(function(){soundButton.style.display='none';});}catch(e){}}};
+  center.appendChild(soundButton);
   root.appendChild(center);
   var colors=['#ffd76d','#8ce7ff','#f78dbb','#a6ffcc','#d4b5ff','#fff'];
   for(var i=0;i<28;i++){
@@ -75,16 +80,27 @@
   d.body.appendChild(root);
  }
  function playStartSound(){
-  /* A supplied, legally authorized recording is optional and plays once.
-     TV autoplay policies may suppress sound without prior interaction. */
+  /* The user-provided recording must be uploaded separately to AUDIO_URL.
+     Loop only during the 5-minute birthday segment; never in countdown. */
   if(!AUDIO_URL)return;
   try{
-   if(!audio){audio=d.createElement('audio');audio.preload='auto';audio.src=AUDIO_URL;}
+   if(!audio){
+    audio=d.createElement('audio');
+    audio.preload='auto';
+    audio.src=AUDIO_URL;
+    audio.loop=true;
+    audio.onerror=function(){if(soundButton)soundButton.style.display='none';};
+   }
    audio.currentTime=0;
-   var promise=audio.play();if(promise&&promise['catch'])promise['catch'](function(){});
-  }catch(e){}
+   if(soundButton)soundButton.style.display='none';
+   var p=audio.play();
+   if(p&&p['catch'])p['catch'](function(){
+     if(soundButton&&activePhase.indexOf(':celebrate')>=0)soundButton.style.display='inline-block';
+   });
+  }catch(e){if(soundButton)soundButton.style.display='inline-block';}
  }
  function stopAudio(){
+  if(soundButton)soundButton.style.display='none';
   if(audio){try{audio.pause();audio.currentTime=0;}catch(e){}}
  }
  function display(phase,track,seconds){
@@ -114,8 +130,8 @@
   }
   if(!found){hide();return;}
   var phaseId=key+':'+found.hour+':'+found.minute+':'+phase;
-  if(phase==='celebrate'&&!played[phaseId]){played[phaseId]=true;playStartSound();}
   activePhase=phaseId;
+  if(phase==='celebrate'&&!played[phaseId]){played[phaseId]=true;playStartSound();}
   var paint=phaseId+':'+remaining;
   if(lastPaint!==paint){lastPaint=paint;display(phase,found,remaining);}
  }
