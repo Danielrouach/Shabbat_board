@@ -3461,7 +3461,7 @@ function isOrdinaryWeekday(now,includeFriday=false) {
     if (e.yomtov === true) return true;
     if (e.subcat !== 'major') return false;
     const title = String(e.title || '') + ' ' + String(e.hebrew || '');
-    if (/^(Erev|ערב)\\b/i.test(title)) return false;
+    if (/^(Erev\b|ערב(?:\s|$))/i.test(title)) return false;
     return !/(Chanukah|Hanukkah|חנוכה|Purim|פורים)/i.test(title);
   });
 }
