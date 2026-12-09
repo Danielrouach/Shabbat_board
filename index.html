@@ -3454,7 +3454,16 @@ function isOrdinaryWeekday(now,includeFriday=false) {
   if (now.getDay()>(includeFriday?5:4)) return false;
   // Hebcal's explicit Yom Tov flag wins over weekday schedules.
   const events = state.fetchDate === localISO(now) && Array.isArray(state.hebrewEvents) ? getTodayEvents() : [];
-  return !events.some(e => e.yomtov===true || (e.subcat==='major' && !/^(Erev|ערב)\b/i.test(String(e.title||e.hebrew||''))));
+  // Hebcal also marks Chanukah and Purim as "major" calendar events,
+  // although they are ordinary weekdays for the synagogue prayer schedule.
+  // An explicit Yom Tov flag still takes precedence.
+  return !events.some(e => {
+    if (e.yomtov === true) return true;
+    if (e.subcat !== 'major') return false;
+    const title = String(e.title || '') + ' ' + String(e.hebrew || '');
+    if (/^(Erev|ערב)\\b/i.test(title)) return false;
+    return !/(Chanukah|Hanukkah|חנוכה|Purim|פורים)/i.test(title);
+  });
 }
 function weeklyEntry(label,time,now) {
   const row = document.createElement('div'); row.className='weekly-entry';
